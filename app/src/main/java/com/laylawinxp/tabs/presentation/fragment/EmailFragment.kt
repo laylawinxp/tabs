@@ -1,0 +1,159 @@
+package com.laylawinxp.tabs.presentation.fragment
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import com.laylawinxp.tabs.R
+
+class EmailFragment : Fragment() {
+
+    private lateinit var emailEditText: EditText
+    private lateinit var subjectEditText: EditText
+    private lateinit var messageEditText: EditText
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return inflater.inflate(R.layout.fragment_email, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        emailEditText = view.findViewById(R.id.emailEditText)
+        subjectEditText = view.findViewById(R.id.subjectEditText)
+        messageEditText = view.findViewById(R.id.messageEditText)
+        val sendEmailButton = view.findViewById<Button>(R.id.sendEmailButton)
+        val clearButton = view.findViewById<Button>(R.id.clearButton)
+        val testButton = view.findViewById<Button>(R.id.testButton)
+
+        sendEmailButton.setOnClickListener {
+            sendEmail()
+        }
+
+        clearButton.setOnClickListener {
+            clearAllFields()
+        }
+
+        testButton.setOnClickListener {
+            fillTestData()
+        }
+
+        setDefaultValues()
+    }
+
+    private fun setDefaultValues() {
+        emailEditText.setText("example@gmail.com")
+        subjectEditText.setText("Привет из TabsApp!")
+        messageEditText.setText("Это тестовое письмо, отправленное из моего Android приложения.")
+    }
+
+    private fun sendEmail() {
+        val email = emailEditText.text.toString().trim()
+        val subject = subjectEditText.text.toString().trim()
+        val message = messageEditText.text.toString().trim()
+
+        if (email.isEmpty()) {
+            showToast("Введите email адрес получателя")
+            emailEditText.requestFocus()
+            return
+        }
+
+        if (subject.isEmpty()) {
+            showToast("Введите тему письма")
+            subjectEditText.requestFocus()
+            return
+        }
+
+        if (message.isEmpty()) {
+            showToast("Введите текст письма")
+            messageEditText.requestFocus()
+            return
+        }
+
+        try {
+            val emailIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "message/rfc822"
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+                putExtra(Intent.EXTRA_SUBJECT, subject)
+                putExtra(Intent.EXTRA_TEXT, message)
+            }
+
+            val chooserIntent = Intent.createChooser(emailIntent, "Выберите почтовое приложение")
+
+            if (emailIntent.resolveActivity(requireActivity().packageManager) != null) {
+                startActivity(chooserIntent)
+                showToast("Открываю почтовый клиент...")
+            } else {
+                showToast("На устройстве нет почтового приложения")
+                openGmailInBrowser(email, subject, message)
+            }
+
+        } catch (e: Exception) {
+            showToast("Ошибка: ${e.message ?: "Неизвестная ошибка"}")
+        }
+    }
+
+    private fun openGmailInBrowser(email: String, subject: String, message: String) {
+        try {
+            val encodedSubject = Uri.encode(subject)
+            val encodedMessage = Uri.encode(message)
+            val gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=$email&su=$encodedSubject&body=$encodedMessage"
+
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(gmailUrl))
+
+            if (browserIntent.resolveActivity(requireActivity().packageManager) != null) {
+                startActivity(browserIntent)
+                showToast("Открываю Gmail в браузере...")
+            } else {
+                showToast("Не удалось открыть браузер")
+            }
+        } catch (e: Exception) {
+            showToast("Не удалось открыть Gmail: ${e.message}")
+        }
+    }
+
+    private fun clearAllFields() {
+        emailEditText.setText("")
+        subjectEditText.setText("")
+        messageEditText.setText("")
+        showToast("Все поля очищены")
+        emailEditText.requestFocus()
+    }
+
+    private fun fillTestData() {
+        emailEditText.setText("test@test.com")
+        subjectEditText.setText("Тестовое письмо")
+        messageEditText.setText("Приветствую!\n\nТестовое сообщение из Tabs.\n\nС уважением,\ntest@test.com")
+        showToast("Заполнены тестовые данные")
+    }
+
+    private fun showToast(message: String) {
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("email", emailEditText.text.toString())
+        outState.putString("subject", subjectEditText.text.toString())
+        outState.putString("message", messageEditText.text.toString())
+    }
+
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        savedInstanceState?.let {
+            emailEditText.setText(it.getString("email", ""))
+            subjectEditText.setText(it.getString("subject", ""))
+            messageEditText.setText(it.getString("message", ""))
+        }
+    }
+}

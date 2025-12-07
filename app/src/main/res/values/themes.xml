@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Tabs" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Tabs" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#E91E63</item>
+        <item name="colorPrimaryDark">#C2185B</item>
+        <item name="colorAccent">#00BCD4</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+    </style>
 </resources>

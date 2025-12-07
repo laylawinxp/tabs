@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:gravity="center_horizontal"
+    android:background="@color/colorBackground">
+
+    <Button
+        android:id="@+id/takePhotoButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Сделать фото"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/button_rounded_primary"
+        android:textColor="@android:color/white" />
+
+    <ImageView
+        android:id="@+id/imageView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:background="@drawable/rounded_corner"
+        android:contentDescription="Сделанное фото" />
+
+    <Button
+        android:id="@+id/clearPhotoButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Очистить фото"
+        android:layout_marginTop="16dp"
+        android:visibility="gone"
+        android:background="@drawable/button_rounded"
+        android:textColor="@android:color/white" />
+</LinearLayout>
