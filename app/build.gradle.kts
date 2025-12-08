@@ -42,6 +42,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.coil)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.material)
     implementation(libs.androidx.fragment.ktx)

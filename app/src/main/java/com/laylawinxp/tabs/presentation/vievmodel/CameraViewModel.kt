@@ -1,20 +1,20 @@
 package com.laylawinxp.tabs.presentation.vievmodel
 
-import android.graphics.Bitmap
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class CameraViewModel : ViewModel() {
-    private val _capturedImage = MutableStateFlow<Bitmap?>(null)
-    val capturedImage: StateFlow<Bitmap?> = _capturedImage.asStateFlow()
+class CameraViewModel() : ViewModel() {
+    private val _capturedImageUri = MutableStateFlow<Uri?>(null)
+    val capturedImageUri: StateFlow<Uri?> = _capturedImageUri.asStateFlow()
 
-    fun setImage(bitmap: Bitmap?) {
-        _capturedImage.value = bitmap
+    fun setImageUri(uri: Uri?) {
+        _capturedImageUri.value = uri
     }
 
     fun clearImage() {
-        _capturedImage.value = null
+        _capturedImageUri.value = null
     }
 }
