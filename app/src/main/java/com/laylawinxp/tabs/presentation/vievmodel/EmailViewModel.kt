@@ -1,66 +1,68 @@
 package com.laylawinxp.tabs.presentation.vievmodel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 
-data class EmailData(
+data class EmailState(
     val email: String = "",
     val subject: String = "",
-    val message: String = ""
+    val message: String = "",
+    val isValid: Boolean = false
 )
 
 class EmailViewModel : ViewModel() {
-    private val _email = MutableStateFlow("")
-    private val _subject = MutableStateFlow("")
-    private val _message = MutableStateFlow("")
+    private val _state = MutableStateFlow(EmailState())
+    val state: StateFlow<EmailState> = _state.asStateFlow()
 
-    val email: StateFlow<String> = _email.asStateFlow()
-    val subject: StateFlow<String> = _subject.asStateFlow()
-    val message: StateFlow<String> = _message.asStateFlow()
-
-    val emailData: StateFlow<EmailData> =
-        combine(_email, _subject, _message) { email, subject, message ->
-            EmailData(email, subject, message)
-        }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), EmailData())
+    init {
+        updateValidity()
+    }
 
     fun setEmail(email: String) {
-        _email.value = email
+        _state.value = _state.value.copy(email = email)
+        updateValidity()
     }
 
     fun setSubject(subject: String) {
-        _subject.value = subject
+        _state.value = _state.value.copy(subject = subject)
+        updateValidity()
     }
 
     fun setMessage(message: String) {
-        _message.value = message
+        _state.value = _state.value.copy(message = message)
+        updateValidity()
     }
 
     fun setData(email: String, subject: String, message: String) {
-        _email.value = email
-        _subject.value = subject
-        _message.value = message
+        _state.value = EmailState(
+            email = email,
+            subject = subject,
+            message = message
+        )
+        updateValidity()
     }
 
     fun clear() {
-        _email.value = ""
-        _subject.value = ""
-        _message.value = ""
+        _state.value = EmailState()
     }
 
     fun setDefaultValues() {
-        _email.value = "example@gmail.com"
-        _subject.value = "Привет из TabsApp!"
-        _message.value = "Это тестовое письмо, отправленное из моего Android приложения."
+        _state.value = EmailState(
+            email = "test@test.com",
+            subject = "Приветствую из приложения Tabs!",
+            message = "Это тестовое письмо, отправленное из моего приложения."
+        )
+        updateValidity()
     }
 
-    val isValid: StateFlow<Boolean> =
-        combine(_email, _subject, _message) { email, subject, message ->
-            email.isNotBlank() && subject.isNotBlank() && message.isNotBlank()
-        }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), false)
+    private fun updateValidity() {
+        val current = _state.value
+        _state.value = current.copy(
+            isValid = current.email.isNotBlank() &&
+                    current.subject.isNotBlank() &&
+                    current.message.isNotBlank()
+        )
+    }
 }

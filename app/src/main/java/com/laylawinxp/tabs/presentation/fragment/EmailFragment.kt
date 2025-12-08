@@ -10,13 +10,19 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.laylawinxp.tabs.R
+import com.laylawinxp.tabs.presentation.vievmodel.EmailState
+import com.laylawinxp.tabs.presentation.vievmodel.EmailViewModel
+import kotlinx.coroutines.launch
 
 class EmailFragment : Fragment() {
 
     private lateinit var emailEditText: EditText
     private lateinit var subjectEditText: EditText
     private lateinit var messageEditText: EditText
+    private val viewModel: EmailViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -36,56 +42,94 @@ class EmailFragment : Fragment() {
         val clearButton = view.findViewById<Button>(R.id.clearButton)
         val testButton = view.findViewById<Button>(R.id.testButton)
 
+        setupTextListeners()
+
         sendEmailButton.setOnClickListener {
             sendEmail()
         }
 
         clearButton.setOnClickListener {
-            clearAllFields()
+            viewModel.clear()
+            showToast("Все поля очищены")
         }
 
         testButton.setOnClickListener {
-            fillTestData()
+            viewModel.setDefaultValues()
+            showToast("Заполнены тестовые данные")
         }
 
-        setDefaultValues()
+        lifecycleScope.launch {
+            viewModel.state.collect { state ->
+                updateUI(state)
+            }
+        }
+
+        if (savedInstanceState == null) {
+            viewModel.setDefaultValues()
+        }
     }
 
-    private fun setDefaultValues() {
-        emailEditText.setText("example@gmail.com")
-        subjectEditText.setText("Привет из TabsApp!")
-        messageEditText.setText("Это тестовое письмо, отправленное из моего Android приложения.")
+    private fun setupTextListeners() {
+        emailEditText.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                viewModel.setEmail(emailEditText.text.toString().trim())
+            }
+        }
+
+        subjectEditText.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                viewModel.setSubject(subjectEditText.text.toString().trim())
+            }
+        }
+
+        messageEditText.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                viewModel.setMessage(messageEditText.text.toString().trim())
+            }
+        }
+    }
+
+    private fun updateUI(state: EmailState) {
+        if (emailEditText.text.toString() != state.email) {
+            emailEditText.setText(state.email)
+        }
+        if (subjectEditText.text.toString() != state.subject) {
+            subjectEditText.setText(state.subject)
+        }
+        if (messageEditText.text.toString() != state.message) {
+            messageEditText.setText(state.message)
+        }
     }
 
     private fun sendEmail() {
-        val email = emailEditText.text.toString().trim()
-        val subject = subjectEditText.text.toString().trim()
-        val message = messageEditText.text.toString().trim()
+        val state = viewModel.state.value
 
-        if (email.isEmpty()) {
-            showToast("Введите email адрес получателя")
-            emailEditText.requestFocus()
-            return
-        }
+        if (!state.isValid) {
+            when {
+                state.email.isEmpty() -> {
+                    showToast("Введите email адрес получателя")
+                    emailEditText.requestFocus()
+                }
 
-        if (subject.isEmpty()) {
-            showToast("Введите тему письма")
-            subjectEditText.requestFocus()
-            return
-        }
+                state.subject.isEmpty() -> {
+                    showToast("Введите тему письма")
+                    subjectEditText.requestFocus()
+                }
 
-        if (message.isEmpty()) {
-            showToast("Введите текст письма")
-            messageEditText.requestFocus()
+                state.message.isEmpty() -> {
+                    showToast("Введите текст письма")
+                    messageEditText.requestFocus()
+                }
+            }
             return
         }
 
         try {
             val emailIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "message/rfc822"
-                putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
-                putExtra(Intent.EXTRA_SUBJECT, subject)
-                putExtra(Intent.EXTRA_TEXT, message)
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(state.email))
+                putExtra(Intent.EXTRA_SUBJECT, state.subject)
+                putExtra(Intent.EXTRA_TEXT, state.message)
             }
 
             val chooserIntent = Intent.createChooser(emailIntent, "Выберите почтовое приложение")
@@ -95,7 +139,7 @@ class EmailFragment : Fragment() {
                 showToast("Открываю почтовый клиент...")
             } else {
                 showToast("На устройстве нет почтового приложения")
-                openGmailInBrowser(email, subject, message)
+                openGmailInBrowser(state.email, state.subject, state.message)
             }
 
         } catch (e: Exception) {
@@ -107,7 +151,8 @@ class EmailFragment : Fragment() {
         try {
             val encodedSubject = Uri.encode(subject)
             val encodedMessage = Uri.encode(message)
-            val gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=$email&su=$encodedSubject&body=$encodedMessage"
+            val gmailUrl =
+                "https://mail.google.com/mail/?view=cm&fs=1&to=$email&su=$encodedSubject&body=$encodedMessage"
 
             val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(gmailUrl))
 
@@ -122,38 +167,26 @@ class EmailFragment : Fragment() {
         }
     }
 
-    private fun clearAllFields() {
-        emailEditText.setText("")
-        subjectEditText.setText("")
-        messageEditText.setText("")
-        showToast("Все поля очищены")
-        emailEditText.requestFocus()
-    }
-
-    private fun fillTestData() {
-        emailEditText.setText("test@test.com")
-        subjectEditText.setText("Тестовое письмо")
-        messageEditText.setText("Приветствую!\n\nТестовое сообщение из Tabs.\n\nС уважением,\ntest@test.com")
-        showToast("Заполнены тестовые данные")
-    }
-
     private fun showToast(message: String) {
         Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString("email", emailEditText.text.toString())
-        outState.putString("subject", subjectEditText.text.toString())
-        outState.putString("message", messageEditText.text.toString())
+        val state = viewModel.state.value
+        outState.putString("email", state.email)
+        outState.putString("subject", state.subject)
+        outState.putString("message", state.message)
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
         savedInstanceState?.let {
-            emailEditText.setText(it.getString("email", ""))
-            subjectEditText.setText(it.getString("subject", ""))
-            messageEditText.setText(it.getString("message", ""))
+            viewModel.setData(
+                it.getString("email", ""),
+                it.getString("subject", ""),
+                it.getString("message", "")
+            )
         }
     }
 }
